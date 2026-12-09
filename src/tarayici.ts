@@ -39,7 +39,7 @@ let baglamVar: BrowserContext | null = null;
 let bostaZamanlayici: NodeJS.Timeout | null = null;
 
 /**
- * Ozan'ın Google'a kendisinin girmesi için bu profille NORMAL (otomasyonsuz) bir Chrome penceresi açar.
+ * Kullanıcının Google'a kendisinin girmesi için bu profille NORMAL (otomasyonsuz) bir Chrome penceresi açar.
  * Sabit argümanlar, kabuk yok. Araç şifre görmez, çerez okumaz.
  */
 export async function girisPenceresiAc(): Promise<string> {

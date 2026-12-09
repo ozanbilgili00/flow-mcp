@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 const ev = homedir();
 const genislet = (p: string) => resolve(p.startsWith("~/") ? join(ev, p.slice(2)) : p);
 
-/** Aracın kendi klasörü: profil + ayar.json. Ozan'ın normal Chrome profiline dokunulmaz. */
+/** Aracın kendi klasörü: profil + ayar.json. Kullanıcının normal Chrome profiline dokunulmaz. */
 export const KOK_KLASOR = genislet(process.env.FLOW_MCP_KLASOR ?? "~/.flow-mcp");
 export const PROFIL = join(KOK_KLASOR, "profil");
 export const AYAR_DOSYASI = join(KOK_KLASOR, "ayar.json");

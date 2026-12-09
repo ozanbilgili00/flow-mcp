@@ -54,7 +54,7 @@ server.registerTool(
   "flow_giris",
   {
     title: "Flow'a giriş penceresi aç",
-    description: "Bot profiliyle normal (otomasyonsuz) bir Chrome penceresi açar; Ozan Google'a KENDİSİ girer ve pencereyi Cmd+Q ile kapatır. Şifre ya da kod girme, pencereyi sen kullanma.",
+    description: "Bot profiliyle normal (otomasyonsuz) bir Chrome penceresi açar; kullanıcı Google'a KENDİSİ girer ve pencereyi Cmd+Q ile kapatır. Şifre ya da kod girme, pencereyi sen kullanma.",
     inputSchema: {},
     annotations: { readOnlyHint: false, openWorldHint: true },
   },
@@ -74,7 +74,7 @@ server.registerTool(
   {
     title: "Flow'da görsel üret",
     description:
-      "Google Flow'da (Ozan'ın Pro hesabı, Nano Banana) bir prompttan 1-4 görsel üretir ve 2K orijinal boyutta diske indirir. Yalnız 0 kredili görsel üretimi yapar; kredi isteyen ayarda durur. " +
+      "Google Flow'da (kullanıcının Google AI hesabı, Nano Banana) bir prompttan 1-4 görsel üretir ve 2K orijinal boyutta diske indirir. Yalnız 0 kredili görsel üretimi yapar; kredi isteyen ayarda durur. " +
       "Bir üretim ~30-60 sn sürer; üretimler sırayla yapılır. Var olan dosyanın üstüne yazmaz (-2 eki). Çok sayıda görsel için flow_kuyruk kullan.",
     inputSchema: {
       prompt: z.string().min(10).max(PROMPT_UZUNLUK),

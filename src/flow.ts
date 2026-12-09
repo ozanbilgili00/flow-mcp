@@ -60,7 +60,7 @@ function projeKaydet(id: string): void {
 async function engelVarMi(p: Page): Promise<void> {
   if (/accounts\.google\.com/.test(p.url())) throw new KullaniciGerekli("Google oturumu kapalı. flow_giris ile yeniden giriş yapılmalı.");
   const metin = await p.locator("body").innerText().catch(() => "");
-  if (ENGEL.test(metin)) throw new KullaniciGerekli("Flow bir doğrulama/engel sayfası gösteriyor. Araç durdu; Ozan'ın bakması gerek.");
+  if (ENGEL.test(metin)) throw new KullaniciGerekli("Flow bir doğrulama/engel sayfası gösteriyor. Araç durdu; kullanıcının bakması gerek.");
 }
 
 /** Aracın kendi Flow projesini açar; yoksa yeni proje kurar ve kimliğini saklar. */
@@ -71,7 +71,7 @@ async function projeyiAc(p: Page): Promise<void> {
     await engelVarMi(p);
     const ok = await p.locator(S.istemKutusu).first().waitFor({ state: "attached", timeout: 20_000 }).then(() => true, () => false);
     if (ok && p.url().includes(id)) return;
-    // Hâlâ proje adresindeysek sayfa yüklenmemiştir (ağ): yeni proje kurup Ozan'ın hesabında proje biriktirme.
+    // Hâlâ proje adresindeysek sayfa yüklenmemiştir (ağ): yeni proje kurup kullanıcının hesabında proje biriktirme.
     if (p.url().includes(id)) throw new FlowHatasi("proje", "Flow projesi yüklenemedi (ağ ya da Flow yavaş). Sonra tekrar dene.");
     log("kayıtlı proje bulunamadı (silinmiş olabilir), yenisi kuruluyor");
   }
@@ -82,7 +82,7 @@ async function projeyiAc(p: Page): Promise<void> {
   const yeni = /\/project\/([0-9a-f-]{36})/.exec(p.url())?.[1];
   if (!yeni) throw new FlowHatasi("proje", "Yeni proje açılamadı.");
   projeKaydet(yeni);
-  // Ozan'ın tanıması için ad ver (olmazsa önemli değil).
+  // Kullanıcının tanıması için ad ver (olmazsa önemli değil).
   await p
     .locator('input[aria-label="Düzenlenebilir metin"]')
     .first()

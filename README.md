@@ -1,7 +1,7 @@
 # flow-mcp
 
 Google Flow'da (flow.google.com, Nano Banana) görsel üretimini Claude Code'dan yapan kişisel MCP sunucusu.
-Ozan'ın Pro hesabını tarayıcı üzerinden kullanır; API anahtarı yok, Flow'un gizli API'si çağrılmaz.
+kullanıcının Google AI (Pro/Ultra) hesabını tarayıcı üzerinden kullanır; API anahtarı yok, Flow'un gizli API'si çağrılmaz.
 Resmî bir Google aracı değildir; Flow arayüzü değişirse `src/secici.ts` güncellenir.
 
 ## Kurulum
@@ -42,7 +42,7 @@ görününce o pencerede Cmd+Q. Sonra `flow_durum` oturumun açık olduğunu sö
 - Yalnız 0 kredili görsel üretimi yapılır; kredi isteyen ayarda ya da kredi bilgisi okunamazsa araç durur.
 - İndirme önce `~/.flow-mcp/gecici` (700) içine alınır; hedef yazma anında yeniden doğrulanır ve O_EXCL ile yazılır (kırık sembolik bağ ve TOCTOU koruması).
 - Sınırlar: kuyruk başına 60 görsel, prompt 4000 karakter, prompt dosyası 1 MB, sırada en çok 8 tekil üretim.
-- Tarayıcı Ozan'ın normal Chrome'uyla aynı macOS anahtar zinciri öğesini (Chrome Safe Storage) kullanır; sahte anahtar zinciri giriş çerezlerini sildiği için bilinçli seçim.
+- Tarayıcı kullanıcının normal Chrome'uyla aynı macOS anahtar zinciri öğesini (Chrome Safe Storage) kullanır; sahte anahtar zinciri giriş çerezlerini sildiği için bilinçli seçim.
 - Doğrulama sorusu, oturum düşmesi ya da engel sayfasında araç durur; aşmaya çalışmaz. Bot tespitini atlatan ayar yoktur.
 - Araç yalnız kendi "Flow MCP" projesine üretir, hiçbir şey silmez.
 
