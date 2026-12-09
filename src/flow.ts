@@ -190,10 +190,10 @@ async function kutuKaynaklari(p: Page): Promise<Set<string>> {
   return new Set(srcs);
 }
 
-/** Sayfadaki kullanım sınırı uyarılarının sayısı (eski kutular da durduğu için fark bakılır). */
+/** Sayfadaki kullanım sınırı uyarılarının sayısı. Uyarı kutusu yalnız oturum içinde durur
+ *  (yenileyince kaybolur) ve innerText'e düşmeyebilir; getByText gölge DOM'u da tarar. */
 async function sinirSayisi(p: Page): Promise<number> {
-  const metin = await p.locator("body").innerText().catch(() => "");
-  return (metin.match(SINIR) ?? []).length;
+  return p.getByText(SINIR).count().catch(() => 0);
 }
 
 async function yeniKutular(p: Page, onceki: Set<string>): Promise<Locator[]> {

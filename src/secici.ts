@@ -28,4 +28,4 @@ export const ENGEL = /captcha|unusual traffic|olağan dışı trafik|robot olmad
 /** Üretim reddi / hata mesajları. */
 export const RED = /politikalar|policy|güvenlik nedeniyle|couldn't generate|oluşturulamadı|bir hata oluştu|something went wrong|sınır(ına)? (ulaş|aşıl)|limit reached/i;
 /** Kullanım (kota) sınırı: tekrar denemek boşuna, kuyruk durur. */
-export const SINIR = /kullanım sınırınıza ulaştınız|usage limit|reached your (usage )?limit/gi;
+export const SINIR = /kullanım sınırınıza ulaştınız|usage limit|reached your (usage )?limit/i;
