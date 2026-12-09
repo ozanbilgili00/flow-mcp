@@ -1,0 +1,23 @@
+{
+  "name": "flow-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Google Flow (Nano Banana) görsel üretimini tarayıcıdan süren kişisel MCP sunucusu",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/*.test.ts",
+    "olcum": "tsx src/olcum.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "playwright-core": "1.65.2",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

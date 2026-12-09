@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+# Tarayıcı profili Google oturumu taşır; depoya asla girmez
+profil/
+.flow-mcp/
+cikti/
