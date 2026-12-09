@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { chmodSync, existsSync, lstatSync, mkdirSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, readlinkSync } from "node:fs";
 import { join } from "node:path";
 import { type BrowserContext, type Page, chromium } from "playwright-core";
 import { ADIM_ZAMAN_ASIMI_MS, BOSTA_KAPAT_MS, CHROME_UYGULAMA, FLOW_URL, HEADLESS, KOK_KLASOR, PROFIL } from "./ayar.js";
@@ -14,10 +14,22 @@ export function profilHazirla(): void {
   chmodSync(PROFIL, 0o700);
 }
 
-/** Chrome profili kullanırken `SingletonLock` adlı sembolik bağı bırakır. */
+/**
+ * Chrome profili kullanırken `SingletonLock -> <makine>-<pid>` bağını bırakır; SIGTERM ile kapanınca bağ kalabilir.
+ * Kilitli sayılması için bağdaki süreç yaşıyor olmalı.
+ */
 export function profilKilitli(): boolean {
   try {
-    return lstatSync(join(PROFIL, "SingletonLock")).isSymbolicLink();
+    const yol = join(PROFIL, "SingletonLock");
+    if (!lstatSync(yol).isSymbolicLink()) return false;
+    const pid = Number(/-(\d+)$/.exec(readlinkSync(yol))?.[1]);
+    if (!Number.isInteger(pid) || pid <= 0) return true;
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch (e) {
+      return (e as NodeJS.ErrnoException).code === "EPERM";
+    }
   } catch {
     return false;
   }
@@ -63,6 +75,9 @@ export async function baglam(): Promise<BrowserContext> {
     viewport: { width: 1600, height: 1000 },
     acceptDownloads: true,
     locale: "tr-TR",
+    // Playwright macOS'ta varsayılan olarak sahte anahtar zinciri kullanır; o zaman Chrome, giriş penceresinin
+    // gerçek anahtar zinciriyle şifrelediği Google çerezlerini çözemez ve DÜŞÜRÜR (2026-12-09'da oturumu sildi).
+    ignoreDefaultArgs: ["--use-mock-keychain"],
   });
   b.setDefaultTimeout(ADIM_ZAMAN_ASIMI_MS);
   b.on("close", () => {

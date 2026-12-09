@@ -6,7 +6,9 @@
 import { readFileSync } from "node:fs";
 import { KOKLER } from "./ayar.js";
 import { uret } from "./flow.js";
-import { promptlariAyristir } from "./promptlar.js";
+import { klasorBul, promptlariAyristir } from "./promptlar.js";
+import { isOzeti, kuyrukBaslat } from "./isler.js";
+import { join } from "node:path";
 import { kapat, oturumDurumu, sayfa } from "./tarayici.js";
 import { ciktiYollari } from "./yol.js";
 
@@ -20,6 +22,13 @@ try {
     if (!k) throw new Error(`Prompt yok: ${ad}`);
     const s = await uret({ prompt: k.prompt, yollar: ciktiYollari(cikti, 1, KOKLER), oran: k.oran, model: "Nano Banana 3", cozunurluk: "2k", dusunme: "Orta", referanslar: [] });
     console.log(JSON.stringify(s, null, 2));
+  } else if (komut === "kuyruk" && arg.length >= 3) {
+    const [dosya, kok, ...adlar] = arg as [string, string, ...string[]];
+    const esleme = { el: "modeller/el", ayak: "modeller/ayak", gogus: "modeller/gogus", kol: "modeller/kol", "urun-canta": "urunler/canta", "urun-ayakkabi": "urunler/ayakkabi" };
+    const k = promptlariAyristir(readFileSync(dosya, "utf8")).filter((x) => adlar.includes(x.ad));
+    const is = kuyrukBaslat(k.map((x) => ({ ad: x.ad, calistir: async () => (await uret({ prompt: x.prompt, yollar: ciktiYollari(join(kok, klasorBul(x.ad, esleme) ?? "", `${x.ad}.png`), 1, KOKLER), oran: x.oran, model: "Nano Banana 3", cozunurluk: "2k", dusunme: "Orta", referanslar: [] })).dosyalar })));
+    while (is.durum === "calisiyor") await new Promise((r) => setTimeout(r, 5000));
+    console.log(isOzeti(is));
   } else {
     console.log("kullanım: durum | uret <dosya> <ad> <çıktı>");
   }

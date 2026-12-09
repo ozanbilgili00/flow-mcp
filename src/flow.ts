@@ -8,6 +8,12 @@ import { bosAd } from "./yol.js";
 const log = (m: string) => console.error(`[flow-mcp] ${m}`);
 const bekle = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** FLOW_MCP_TANI=<klasör> verilirse adım adım ekran görüntüsü alır (hata ayıklama). */
+async function tani(p: Page, ad: string): Promise<void> {
+  const k = process.env.FLOW_MCP_TANI;
+  if (k) await p.screenshot({ path: `${k}/${Date.now()}-${ad}.png` }).catch(() => {});
+}
+
 export class FlowHatasi extends Error {
   constructor(
     public adim: string,
@@ -113,13 +119,19 @@ async function ayarMenusu(p: Page): Promise<void> {
   await p.locator(S.oranDugmesi).waitFor({ state: "visible" });
 }
 
-async function radyoSec(p: Page, deger: string, adim: string): Promise<void> {
-  const r = p.locator(S.radyo).filter({ hasText: new RegExp(`(^|\\s)${deger}$`) }).first();
-  if (!(await r.count())) throw new FlowHatasi(adim, `Seçenek yok: ${deger}`);
-  if ((await r.getAttribute("aria-checked")) !== "true") await r.click();
-}
-
 const kacis = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+async function radyoSec(p: Page, deger: string, adim: string): Promise<void> {
+  const r = p.locator(S.radyo).filter({ hasText: new RegExp(`${kacis(deger)}\\s*$`) }).first();
+  if (!(await r.count())) throw new FlowHatasi(adim, `Seçenek yok: ${deger}`);
+  if ((await r.getAttribute("aria-checked")) === "true") return;
+  await r.click();
+  for (let i = 0; i < 10 && (await r.getAttribute("aria-checked")) !== "true"; i++) await bekle(200);
+  if ((await r.getAttribute("aria-checked")) !== "true") {
+    const secili = await p.locator(`${S.radyo}[aria-checked="true"]`).allTextContents();
+    throw new FlowHatasi(adim, `"${deger}" seçilemedi (seçili: ${secili.join(", ")}).`);
+  }
+}
 
 async function ayarla(p: Page, a: UretimAyari): Promise<string | null> {
   await ayarMenusu(p);
@@ -135,7 +147,7 @@ async function ayarla(p: Page, a: UretimAyari): Promise<string | null> {
   const oranEtiketi = (await p.locator(S.oranDugmesi).getAttribute("aria-label")) ?? "";
   if (!oranEtiketi.endsWith(` ${a.oran}`)) {
     await p.locator(S.oranDugmesi).click();
-    await menuOgesiSec(p, new RegExp(`^\\s*${kacis(a.oran)}\\s`), "oran");
+    await menuOgesiSec(p, new RegExp(`^\\s*${kacis(a.oran)}(?!\\d)`), "oran");
     await ayarMenusu(p);
   }
   await radyoSec(p, a.cozunurluk, "çözünürlük");
@@ -237,7 +249,24 @@ export async function uret(a: UretimAyari): Promise<UretimSonucu> {
   await p.keyboard.insertText(a.prompt);
   const yazilan = (await kutu.innerText()).trim();
   if (yazilan.length < Math.min(a.prompt.length, 50) * 0.9) throw new FlowHatasi("istem", "Prompt kutuya yazılamadı.");
-  await p.locator(S.baslat).first().click();
+  await tani(p, "1-yazildi");
+  // Başlatmayı doğrula: kutu boşalır ya da ilerleme görünür. Olmazsa (prompt hâlâ kutudaysa) bir kez daha tıkla.
+  const basladiMi = async () => {
+    const kalan = (await kutu.innerText().catch(() => "")).trim().length;
+    const ana = await p.locator("main").innerText().catch(() => "");
+    return kalan < 5 || S.ilerleme.test(ana);
+  };
+  let basladi = false;
+  for (let deneme = 0; deneme < 2 && !basladi; deneme++) {
+    await p.locator(S.baslat).first().click();
+    for (let i = 0; i < 15 && !basladi; i++) {
+      await bekle(1000);
+      basladi = await basladiMi();
+    }
+    if (!basladi) log(`başlat tıklaması tutmadı (deneme ${deneme + 1})`);
+  }
+  await tani(p, "2-baslatildi");
+  if (!basladi) throw new FlowHatasi("başlat", "Üretim başlamadı (Oluşturmaya başla tıklaması iki kez tutmadı).");
   log(`üretim başladı (${a.yollar.length} görsel, ${a.oran})`);
 
   // Bekle: yeni görseller yüklenene, hata ya da engel çıkana kadar.
@@ -252,6 +281,7 @@ export async function uret(a: UretimAyari): Promise<UretimSonucu> {
     if (red && !S.ilerleme.test(metin)) throw new FlowHatasi("üretim", `Flow üretmedi: "${red[0]}" (içerik reddi ya da sınır olabilir).`);
   }
   if (yeni.length < a.yollar.length) {
+    await tani(p, "3-zaman-asimi");
     throw new FlowHatasi("üretim", `${Math.round(URETIM_ZAMAN_ASIMI_MS / 1000)} sn içinde bitmedi (${yeni.length}/${a.yollar.length} görsel hazır).`);
   }
   await bekle(1500);
