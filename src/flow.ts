@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { Locator, Page } from "playwright-core";
 import { AYAR_DOSYASI, FLOW_KOKEN, FLOW_URL, KOK_KLASOR, KOKLER, type Model, type Oran, URETIM_ZAMAN_ASIMI_MS } from "./ayar.js";
 import { ENGEL, RED, S, SINIR } from "./secici.js";
@@ -172,15 +172,38 @@ async function ayarla(p: Page, a: UretimAyari): Promise<string | null> {
 // ---------- referans ----------
 
 async function referansEkle(p: Page, dosyalar: string[]): Promise<void> {
+  // Flow akışı: medya penceresi → "Medya yükle" (kitaplığa yükler) → listeden seç → "İsteme ekle".
+  for (const d of dosyalar) {
+    const ad = basename(d);
+    await p.locator(S.medyaEkle).first().click();
+    const panel = p.locator(".cdk-overlay-container");
+    const secici = p.waitForEvent("filechooser", { timeout: 10_000 });
+    await panel.getByText(S.medyaYukle).first().click();
+    const fc = await secici.catch(() => {
+      throw new FlowHatasi("referans", "Dosya seçme penceresi açılmadı (medya menüsü değişmiş olabilir).");
+    });
+    await fc.setFiles(d);
+    const oge = panel.getByText(ad, { exact: true }).first();
+    await oge.waitFor({ timeout: 60_000 }).catch(() => {
+      throw new FlowHatasi("referans", `Yüklenen görsel listede görünmedi: ${ad}`);
+    });
+    const ekle = panel.getByRole("button", { name: S.istemeEkle }).first();
+    const t = Date.now();
+    // Yükleme bitmeden "İsteme ekle" pasif kalabilir; seçip etkin olmasını bekle.
+    for (;;) {
+      await oge.click();
+      await bekle(1500);
+      if (await ekle.isEnabled().catch(() => false)) break;
+      if (Date.now() - t > 90_000) throw new FlowHatasi("referans", `Yükleme bitmedi: ${ad}`);
+    }
+    await ekle.click();
+    await bekle(1000);
+  }
   if (!dosyalar.length) return;
-  await p.locator(S.medyaEkle).first().click();
-  const secici = p.waitForEvent("filechooser", { timeout: 10_000 });
-  await p.locator(S.menuOgesi).filter({ hasText: /Yükle|Upload/i }).first().click();
-  const fc = await secici.catch(() => {
-    throw new FlowHatasi("referans", "Dosya seçme penceresi açılmadı (menü değişmiş olabilir).");
-  });
-  await fc.setFiles(dosyalar);
-  await bekle(3000);
+  // Kitaplığa düşen yükleme kutuları ilerleme gösterir; bitmeden önceki kutular sayılırsa yanlış "yeni görsel" çıkar.
+  const t = Date.now();
+  while (S.ilerleme.test(await p.locator("main").innerText().catch(() => "")) && Date.now() - t < 90_000) await bekle(2000);
+  await tani(p, "0-referans");
 }
 
 // ---------- üretim ----------
@@ -252,12 +275,12 @@ export async function uret(a: UretimAyari): Promise<UretimSonucu> {
   const p = await sayfa();
   await projeyiAc(p);
   await ajaniKapat(p);
+  await referansEkle(p, a.referanslar);
   const kredi = await ayarla(p, a);
   // Kapalı kapı: kredi metni okunamazsa da durur (arayüz değişince sessizce kredi harcanmasın).
   if (!kredi || !/(^|\D)0 (kredi|credits?)\b/i.test(kredi)) {
     throw new FlowHatasi("kredi", kredi ? `Bu üretim kredi harcayacak (${kredi}); araç yalnız 0 kredili görsel üretir.` : "Kredi bilgisi okunamadı; arayüz değişmiş olabilir, güvenlik için durdu.");
   }
-  await referansEkle(p, a.referanslar);
 
   const onceki = await kutuKaynaklari(p);
   const oncekiSinir = await sinirSayisi(p);

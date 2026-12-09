@@ -13,6 +13,8 @@ export const S = {
   radyo: '.cdk-overlay-container button[role="radio"]',
   baslat: 'button[aria-label="Oluşturmaya başla"], button[aria-label="Start creating"]',
   medyaEkle: 'button[aria-label="İçerik öğelerini istem kutusuna ekle"]',
+  medyaYukle: /^(Medya yükle|Upload media)$/,
+  istemeEkle: /^(İsteme ekle|Add to prompt)$/,
   gorselKutusu: "flow-image-tile",
   kutuKapsayici: "flow-grid-tile-container",
   digerSecenekler: 'button[aria-label="Diğer seçenekler"], button[aria-label="More options"]',

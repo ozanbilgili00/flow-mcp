@@ -10,17 +10,17 @@ import { klasorBul, promptlariAyristir } from "./promptlar.js";
 import { isOzeti, kuyrukBaslat } from "./isler.js";
 import { join } from "node:path";
 import { kapat, oturumDurumu, sayfa } from "./tarayici.js";
-import { ciktiYollari } from "./yol.js";
+import { ciktiYollari, okunacakDosya } from "./yol.js";
 
 const [komut, ...arg] = process.argv.slice(2);
 try {
   if (komut === "durum") {
     console.log("oturum:", await oturumDurumu(await sayfa()));
-  } else if (komut === "uret" && arg.length === 3) {
-    const [dosya, ad, cikti] = arg as [string, string, string];
+  } else if (komut === "uret" && arg.length >= 3) {
+    const [dosya, ad, cikti, ...refler] = arg as [string, string, string, ...string[]];
     const k = promptlariAyristir(readFileSync(dosya, "utf8")).find((x) => x.ad === ad);
     if (!k) throw new Error(`Prompt yok: ${ad}`);
-    const s = await uret({ prompt: k.prompt, yollar: ciktiYollari(cikti, 1, KOKLER), oran: k.oran, model: "Nano Banana 3", cozunurluk: "2k", dusunme: "Orta", referanslar: [] });
+    const s = await uret({ prompt: k.prompt, yollar: ciktiYollari(cikti, 1, KOKLER), oran: k.oran, model: "Nano Banana 3", cozunurluk: "2k", dusunme: "Orta", referanslar: refler.map((r) => okunacakDosya(r, KOKLER)) });
     console.log(JSON.stringify(s, null, 2));
   } else if (komut === "kuyruk" && arg.length >= 3) {
     const [dosya, kok, ...adlar] = arg as [string, string, ...string[]];
