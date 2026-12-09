@@ -91,7 +91,7 @@ export async function kapat(): Promise<void> {
   const b = baglamVar;
   baglamVar = null;
   if (bostaZamanlayici) clearTimeout(bostaZamanlayici);
-  if (b) await b.close().catch(() => {});
+  if (b) await Promise.race([b.close().catch(() => {}), new Promise((r) => setTimeout(r, 10_000))]);
 }
 
 export async function sayfa(): Promise<Page> {
@@ -117,8 +117,17 @@ export async function oturumDurumu(p: Page): Promise<Oturum> {
 
 /** Tek seferde tek üretim: Flow'a sıra ile gidilir. */
 let zincir: Promise<unknown> = Promise.resolve();
+let bekleyen = 0;
+export const EN_COK_BEKLEYEN = 8;
+export function bekleyenIs(): number {
+  return bekleyen;
+}
 export function sirayla<T>(is: () => Promise<T>): Promise<T> {
-  const sonuc = zincir.then(is, is);
+  if (bekleyen >= EN_COK_BEKLEYEN) return Promise.reject(new Error(`Sırada zaten ${bekleyen} iş var; çok sayıda görsel için flow_kuyruk kullan.`));
+  bekleyen++;
+  const sonuc = zincir.then(is, is).finally(() => {
+    bekleyen--;
+  });
   zincir = sonuc.catch(() => {});
   return sonuc;
 }

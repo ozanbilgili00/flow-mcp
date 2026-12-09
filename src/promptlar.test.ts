@@ -17,6 +17,16 @@ Hands prompt. Square 1:1 image.
 Feet prompt, Vertical 3:4 image.
 \`\`\`
 
+### kaide-05-beton (Beton Silindir)
+\`\`\`
+Scene prompt 3:4.
+\`\`\`
+
+### kaide-06-kil (Kil Küp) (bitti)
+\`\`\`
+Done scene.
+\`\`\`
+
 ### Kötü Ad!
 \`\`\`
 atlanır
@@ -35,6 +45,8 @@ test("başlık + blok ayrıştırılır, bitti işareti ve oran okunur", () => {
     [
       ["el-kadin-1", true, "1:1"],
       ["ayak-kadin-2", false, "3:4"],
+      ["kaide-05-beton", false, "3:4"],
+      ["kaide-06-kil", true, "1:1"],
     ],
   );
   assert.equal(k[1]!.prompt, "Feet prompt, Vertical 3:4 image.");

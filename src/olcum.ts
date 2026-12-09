@@ -24,7 +24,7 @@ try {
     console.log(JSON.stringify(s, null, 2));
   } else if (komut === "kuyruk" && arg.length >= 3) {
     const [dosya, kok, ...adlar] = arg as [string, string, ...string[]];
-    const esleme = { el: "modeller/el", ayak: "modeller/ayak", gogus: "modeller/gogus", kol: "modeller/kol", "urun-canta": "urunler/canta", "urun-ayakkabi": "urunler/ayakkabi" };
+    const esleme = { el: "modeller/el", ayak: "modeller/ayak", gogus: "modeller/gogus", kol: "modeller/kol", "urun-canta": "urunler/canta", "urun-ayakkabi": "urunler/ayakkabi", yakin: "sablonlar", kaide: "sablonlar", serme: "sablonlar", birakma: "sablonlar" };
     const k = promptlariAyristir(readFileSync(dosya, "utf8")).filter((x) => adlar.includes(x.ad));
     const is = kuyrukBaslat(k.map((x) => ({ ad: x.ad, calistir: async () => (await uret({ prompt: x.prompt, yollar: ciktiYollari(join(kok, klasorBul(x.ad, esleme) ?? "", `${x.ad}.png`), 1, KOKLER), oran: x.oran, model: "Nano Banana 3", cozunurluk: "2k", dusunme: "Orta", referanslar: [] })).dosyalar })));
     while (is.durum === "calisiyor") await new Promise((r) => setTimeout(r, 5000));

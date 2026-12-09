@@ -1,9 +1,11 @@
-import { existsSync, readFileSync, renameSync, statSync, writeFileSync, openSync, readSync, closeSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { closeSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Locator, Page } from "playwright-core";
-import { AYAR_DOSYASI, FLOW_KOKEN, FLOW_URL, type Model, type Oran, URETIM_ZAMAN_ASIMI_MS } from "./ayar.js";
+import { AYAR_DOSYASI, FLOW_KOKEN, FLOW_URL, KOK_KLASOR, KOKLER, type Model, type Oran, URETIM_ZAMAN_ASIMI_MS } from "./ayar.js";
 import { ENGEL, RED, S } from "./secici.js";
 import { KullaniciGerekli, sayfa } from "./tarayici.js";
-import { bosAd } from "./yol.js";
+import { bosAd, guvenliYaz } from "./yol.js";
 
 const log = (m: string) => console.error(`[flow-mcp] ${m}`);
 const bekle = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -69,7 +71,9 @@ async function projeyiAc(p: Page): Promise<void> {
     await engelVarMi(p);
     const ok = await p.locator(S.istemKutusu).first().waitFor({ state: "attached", timeout: 20_000 }).then(() => true, () => false);
     if (ok && p.url().includes(id)) return;
-    log("kayıtlı proje açılamadı, yenisi kuruluyor");
+    // Hâlâ proje adresindeysek sayfa yüklenmemiştir (ağ): yeni proje kurup Ozan'ın hesabında proje biriktirme.
+    if (p.url().includes(id)) throw new FlowHatasi("proje", "Flow projesi yüklenemedi (ağ ya da Flow yavaş). Sonra tekrar dene.");
+    log("kayıtlı proje bulunamadı (silinmiş olabilir), yenisi kuruluyor");
   }
   await p.goto(FLOW_URL, { waitUntil: "domcontentloaded" });
   await engelVarMi(p);
@@ -201,19 +205,18 @@ async function yeniKutular(p: Page, onceki: Set<string>): Promise<Locator[]> {
   return yeni;
 }
 
-function uzantiDuzelt(yol: string): string {
+function gorselTuru(yol: string): ".png" | ".jpg" | ".webp" {
   const fd = openSync(yol, "r");
   const b = Buffer.alloc(12);
   readSync(fd, b, 0, 12, 0);
   closeSync(fd);
-  const tur = b[0] === 0x89 && b.toString("ascii", 1, 4) === "PNG" ? ".png" : b[0] === 0xff && b[1] === 0xd8 ? ".jpg" : b.toString("ascii", 8, 12) === "WEBP" ? ".webp" : null;
-  if (!tur) throw new FlowHatasi("indir", `İnen dosya görsel değil: ${yol}`);
-  if (yol.endsWith(tur)) return yol;
-  const yeni = bosAd(yol.replace(/\.[a-z]+$/i, tur));
-  renameSync(yol, yeni);
-  return yeni;
+  if (b[0] === 0x89 && b.toString("ascii", 1, 4) === "PNG") return ".png";
+  if (b[0] === 0xff && b[1] === 0xd8) return ".jpg";
+  if (b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") return ".webp";
+  throw new FlowHatasi("indir", "İnen dosya görsel değil.");
 }
 
+/** İndirmeyi önce aracın özel klasörüne (700) alır, sonra hedefe doğrulanmış ve O_EXCL ile yazar. */
 async function indir(p: Page, kutu: Locator, hedef: string): Promise<string> {
   await kutu.scrollIntoViewIfNeeded();
   await kutu.hover();
@@ -224,10 +227,18 @@ async function indir(p: Page, kutu: Locator, hedef: string): Promise<string> {
   const d = await inis.catch(() => {
     throw new FlowHatasi("indir", "İndirme başlamadı.");
   });
-  if (existsSync(hedef)) throw new FlowHatasi("indir", `Hedef dolu: ${hedef}`);
-  await d.saveAs(hedef);
-  if (!statSync(hedef).size) throw new FlowHatasi("indir", "İnen dosya boş.");
-  return uzantiDuzelt(hedef);
+  const geciciKlasor = join(KOK_KLASOR, "gecici");
+  mkdirSync(geciciKlasor, { recursive: true, mode: 0o700 });
+  const gecici = join(geciciKlasor, randomUUID());
+  try {
+    await d.saveAs(gecici);
+    if (!statSync(gecici).size) throw new FlowHatasi("indir", "İnen dosya boş.");
+    const son = bosAd(hedef.replace(/\.[a-z]+$/i, gorselTuru(gecici)));
+    guvenliYaz(gecici, son, KOKLER);
+    return son;
+  } finally {
+    rmSync(gecici, { force: true });
+  }
 }
 
 export async function uret(a: UretimAyari): Promise<UretimSonucu> {
@@ -236,8 +247,9 @@ export async function uret(a: UretimAyari): Promise<UretimSonucu> {
   await projeyiAc(p);
   await ajaniKapat(p);
   const kredi = await ayarla(p, a);
-  if (kredi && !/\b0 kredi\b|\b0 credits?\b/i.test(kredi)) {
-    throw new FlowHatasi("kredi", `Bu üretim kredi harcayacak (${kredi}); araç yalnız 0 kredili görsel üretir.`);
+  // Kapalı kapı: kredi metni okunamazsa da durur (arayüz değişince sessizce kredi harcanmasın).
+  if (!kredi || !/(^|\D)0 (kredi|credits?)\b/i.test(kredi)) {
+    throw new FlowHatasi("kredi", kredi ? `Bu üretim kredi harcayacak (${kredi}); araç yalnız 0 kredili görsel üretir.` : "Kredi bilgisi okunamadı; arayüz değişmiş olabilir, güvenlik için durdu.");
   }
   await referansEkle(p, a.referanslar);
 
@@ -278,7 +290,12 @@ export async function uret(a: UretimAyari): Promise<UretimSonucu> {
     if (yeni.length >= a.yollar.length) break;
     const metin = await p.locator("main").innerText().catch(() => "");
     const red = RED.exec(metin);
-    if (red && !S.ilerleme.test(metin)) throw new FlowHatasi("üretim", `Flow üretmedi: "${red[0]}" (içerik reddi ya da sınır olabilir).`);
+    if (red && !S.ilerleme.test(metin)) {
+      await tani(p, "3-red");
+      const i = red.index ?? 0;
+      log(`ret metni bağlamı: ${metin.slice(Math.max(0, i - 120), i + 120).replace(/\s+/g, " ")}`);
+      throw new FlowHatasi("üretim", `Flow üretmedi: "${red[0]}" (içerik reddi ya da sınır olabilir).`);
+    }
   }
   if (yeni.length < a.yollar.length) {
     await tani(p, "3-zaman-asimi");

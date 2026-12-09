@@ -11,18 +11,18 @@ export interface PromptKaydi {
 const AD = /^[a-z0-9][a-z0-9-]{0,60}$/;
 
 /**
- * PROMPTLAR.md biçimi: `### <ad>` ya da `### <ad> (bitti)` başlığı, hemen ardından üçlü tırnaklı blok.
+ * PROMPTLAR.md biçimi: `### <ad>`, `### <ad> (bitti)` ya da `### <ad> (Açıklama)` başlığı, hemen ardından üçlü tırnaklı blok.
  * Başka başlık ve metin yok sayılır. Ad yalnız küçük harf, rakam ve tire olabilir (dosya adı olur).
  */
 export function promptlariAyristir(metin: string): PromptKaydi[] {
   const sonuc: PromptKaydi[] = [];
-  const re = /^###\s+(\S+)(\s+\(bitti\))?\s*\n```[^\n]*\n([\s\S]*?)\n```/gm;
+  const re = /^###\s+(\S+)((?:[ \t]+\([^)\n]*\))*)[ \t]*\n```[^\n]*\n([\s\S]*?)\n```/gm;
   for (const m of metin.matchAll(re)) {
     const ad = m[1]!;
     if (!AD.test(ad)) continue;
     const prompt = m[3]!.trim();
     if (!prompt) continue;
-    sonuc.push({ ad, prompt, bitti: Boolean(m[2]), oran: oranBul(prompt) });
+    sonuc.push({ ad, prompt, bitti: /\(bitti\)/i.test(m[2] ?? ""), oran: oranBul(prompt) });
   }
   return sonuc;
 }
