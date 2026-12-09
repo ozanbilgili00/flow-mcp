@@ -3,7 +3,7 @@ import { closeSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSyn
 import { join } from "node:path";
 import type { Locator, Page } from "playwright-core";
 import { AYAR_DOSYASI, FLOW_KOKEN, FLOW_URL, KOK_KLASOR, KOKLER, type Model, type Oran, URETIM_ZAMAN_ASIMI_MS } from "./ayar.js";
-import { ENGEL, RED, S } from "./secici.js";
+import { ENGEL, RED, S, SINIR } from "./secici.js";
 import { KullaniciGerekli, sayfa } from "./tarayici.js";
 import { bosAd, guvenliYaz } from "./yol.js";
 
@@ -190,6 +190,12 @@ async function kutuKaynaklari(p: Page): Promise<Set<string>> {
   return new Set(srcs);
 }
 
+/** Sayfadaki kullanım sınırı uyarılarının sayısı (eski kutular da durduğu için fark bakılır). */
+async function sinirSayisi(p: Page): Promise<number> {
+  const metin = await p.locator("body").innerText().catch(() => "");
+  return (metin.match(SINIR) ?? []).length;
+}
+
 async function yeniKutular(p: Page, onceki: Set<string>): Promise<Locator[]> {
   const kutular = p.locator(S.kutuKapsayici);
   const n = await kutular.count();
@@ -254,6 +260,7 @@ export async function uret(a: UretimAyari): Promise<UretimSonucu> {
   await referansEkle(p, a.referanslar);
 
   const onceki = await kutuKaynaklari(p);
+  const oncekiSinir = await sinirSayisi(p);
   const kutu = p.locator(S.istemKutusu).first();
   await kutu.click();
   await p.keyboard.press("Meta+A");
@@ -288,6 +295,10 @@ export async function uret(a: UretimAyari): Promise<UretimSonucu> {
     await engelVarMi(p);
     yeni = await yeniKutular(p, onceki);
     if (yeni.length >= a.yollar.length) break;
+    if ((await sinirSayisi(p)) > oncekiSinir) {
+      await tani(p, "3-sinir");
+      throw new KullaniciGerekli("Flow kullanım sınırına ulaşıldı (ödeme alınmadı). Sınır yenilenince kuyruğu tekrar başlat.");
+    }
     const metin = await p.locator("main").innerText().catch(() => "");
     const red = RED.exec(metin);
     if (red && !S.ilerleme.test(metin)) {
