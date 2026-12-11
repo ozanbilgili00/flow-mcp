@@ -26,7 +26,9 @@ export const HEADLESS = process.env.FLOW_MCP_HEADLESS !== "0";
 /** Tarayıcı bu kadar boşta kalınca kapanır. */
 export const BOSTA_KAPAT_MS = 10 * 60_000;
 /** Tek üretimin en uzun süresi. */
-export const URETIM_ZAMAN_ASIMI_MS = 180_000;
+/** Tek üretimin bekleme sınırı; FLOW_MCP_URETIM_SN ile 60-900 sn arası ayarlanır (çok panelli görseller uzun sürebilir). */
+const uretimSn = Number(process.env.FLOW_MCP_URETIM_SN);
+export const URETIM_ZAMAN_ASIMI_MS = (Number.isFinite(uretimSn) && uretimSn >= 60 && uretimSn <= 900 ? uretimSn : 180) * 1000;
 /** Sayfa adımları (yükleme, menü) için zaman aşımı. */
 export const ADIM_ZAMAN_ASIMI_MS = 30_000;
 /** Kuyrukta iki üretim arası bekleme. */
